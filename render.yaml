@@ -17,17 +17,17 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: PUBLIC_BASE_URL
-        value: https://twiggy-genie-api.onrender.com
+        value: https://twiggy-genie-api-80w7.onrender.com
       - key: MCP_ISSUER_URL
-        value: https://twiggy-genie-api.onrender.com
+        value: https://twiggy-genie-api-80w7.onrender.com
       - key: MCP_RESOURCE_URL
-        value: https://twiggy-genie-api.onrender.com/mcp
+        value: https://twiggy-genie-api-80w7.onrender.com/mcp
       - key: MCP_ALLOWED_HOSTS
-        value: twiggy-genie-api.onrender.com
+        value: twiggy-genie-api-80w7.onrender.com
       - key: MCP_ALLOWED_ORIGINS
         value: http://localhost:*,http://127.0.0.1:*,http://[::1]:*
       - key: GENIE_MCP_URL
-        value: https://twiggy-genie-api.onrender.com/mcp
+        value: https://twiggy-genie-api-80w7.onrender.com/mcp
       - key: LLM_PROVIDER
         value: openai-compatible
       - key: LLM_BASE_URL
