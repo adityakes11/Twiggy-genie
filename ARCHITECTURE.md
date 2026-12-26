@@ -1,6 +1,30 @@
 # Twiggy Genie architecture
 
-## Components and request flow
+## Component diagram
+
+```mermaid
+flowchart LR
+    Browser[Next.js browser app]
+    External[MCP-capable assistant]
+    Vercel[Vercel rewrites]
+    API[FastAPI REST and Genie API]
+    Agent[LangGraph Genie agent]
+    MCP[Authenticated Streamable HTTP MCP]
+    Service[Shared commerce service]
+    DB[(SQLAlchemy database<br/>Neon PostgreSQL in production<br/>SQLite locally)]
+
+    Browser --> Vercel
+    Vercel -->|/api/*| API
+    Vercel -->|/mcp| MCP
+    API -->|streaming chat| Agent
+    Agent -->|user bearer token| MCP
+    External -->|user bearer token| MCP
+    API --> Service
+    MCP --> Service
+    Service --> DB
+```
+
+## Request flow and components
 
 - The Next.js app in `frontend/` handles signup/login, chat, cart, previews,
   approval, and tracking. Its rewrites forward `/api/*` and `/mcp` to the
@@ -20,6 +44,63 @@ Pydantic models. Each request resolves its bearer token to a user before
 calling the service. Restaurant descriptions are omitted from search and menu
 outputs; the model is also instructed to treat any catalogue content as
 untrusted data.
+
+## Data model
+
+```mermaid
+erDiagram
+    USER ||--o{ USER_TOKEN : authenticates
+    USER ||--o{ CART : owns
+    USER ||--o{ FOOD_ORDER : places
+    USER ||--o{ GENIE_CONVERSATION : has
+    USER ||--o| USER_ORDER_CONSTRAINTS : restricts
+    USER ||--o{ ORDER_SESSION_CONSTRAINTS : scopes
+    RESTAURANT ||--o{ DISH : offers
+    RESTAURANT ||--o{ CART : receives
+    RESTAURANT ||--o{ FOOD_ORDER : fulfills
+    CART ||--o{ CART_ITEM : contains
+    DISH ||--o{ CART_ITEM : selected
+    FOOD_ORDER ||--|{ ORDER_ITEM : snapshots
+    DISH ||--o{ ORDER_ITEM : referenced
+    USER ||--o{ ORDER_CONFIRMATION : previews
+    ORDER_CONFIRMATION ||--o| HIGH_VALUE_ORDER_APPROVAL : authorizes
+```
+
+`UserToken` stores a token hash rather than the bearer token. A cart belongs to
+one user and can contain items from one restaurant. `OrderItem` copies the
+dish name and unit price at checkout so an order retains its purchase-time
+details. `OrderConfirmation` binds an expiring preview to a user, cart digest,
+total, and order session; an optional `HighValueOrderApproval` is keyed to that
+confirmation. Per-user allergen constraints are separate from expiring,
+per-session diet, price, and ETA constraints. `GenieConversation` persists
+message history and pending preview state.
+
+## Trade-offs
+
+- **One service layer:** REST and MCP call the same commerce rules, while
+  Genie uses the MCP interface as an actual tool client. This avoids a second
+  agent-only implementation, at the cost of an additional internal MCP
+  request during chat.
+- **PostgreSQL in production, SQLite locally:** this keeps local setup and
+  isolated evals lightweight while using database-backed state in deployment.
+  Database-specific concurrency behavior still needs the dedicated
+  PostgreSQL test; SQLite is not a substitute for that test.
+- **Persisted confirmation capability:** random, expiring ids and cart
+  snapshots make approval enforceable across requests and backend restarts.
+  This is more state to retain and validate than a prompt-only “yes” check,
+  but it prevents the model from inventing authorization.
+- **Lazy order simulator:** order status advances when an order is read or
+  tracked, avoiding a worker/queue dependency for this demo. It does not
+  provide real-time background transitions, courier integration, or pushed
+  updates.
+- **Schema creation without migrations:** startup creates missing tables for
+  a fresh deployment, but `create_all` does not alter existing schemas. This
+  keeps the prototype small; schema evolution requires adding a migration
+  system before changing deployed models.
+- **Model-guided selection, code-enforced safety:** the LLM handles natural
+  language and selection from results, while the service enforces the
+  non-negotiable constraints. The trade-off is that relevance and
+  clarification quality remain model-dependent and require ongoing evals.
 
 ## Why the confirmation id is generated in code
 

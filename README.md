@@ -69,6 +69,19 @@ confirmation id before placement; the model does not receive the `place_order`
 tool. High-value orders above ₹2,000 require an additional approval through
 Genie's UI.
 
+## Feature status
+
+| Area | Status |
+|---|---|
+| Signup, login, editable user profile | Implemented |
+| Catalogue, menu, cart, and order REST API | Implemented |
+| Authenticated Streamable HTTP MCP and the eight required tools | Implemented and checked on the public endpoint |
+| Genie streaming chat, tool trace, cart preview, explicit order approval | Implemented; agent choice quality remains model-dependent |
+| Diet/allergen checks, closed-restaurant checks, preview expiry, high-value approval | Enforced by the commerce service |
+| Order lifecycle simulator | Implemented; advances on order reads/tracking, not a background worker |
+| Sample-intent evaluations | Baseline complete (10/25); improved-agent rerun partial (1 attempted, 24 unrun) |
+| Preference memory, push tracking, voice, group orders, weather/time suggestions | Not implemented |
+
 ## Architecture
 
 - **Frontend:** Next.js app in [`frontend/`](./frontend/), with streaming chat,
@@ -110,18 +123,15 @@ example, see [ARCHITECTURE.md](./ARCHITECTURE.md).
 Prerequisites: Python 3.10+, Node.js matching the locked lint dependency's
 engine range (`^20.19.0 || ^22.13.0 || >=24`), and an LLM provider key for
 Genie chat. The app loads the root `.env` when the backend package starts.
-Keep the key there or in the backend host's secret settings; never put it in a
-frontend variable.
+Copy the committed example and replace its placeholder key. Keep the real key
+in `.env` or the backend host's secret settings; never put it in a frontend
+variable.
 
-Create a root `.env` with these development values and your own provider key:
+From the repository root:
 
-```dotenv
-APP_ENV=development
-DATABASE_URL=sqlite:///./twiggy-local.db
-LLM_PROVIDER=openai-compatible
-LLM_BASE_URL=https://api.groq.com/openai/v1
-LLM_MODEL=openai/gpt-oss-120b
-LLM_API_KEY=<your-provider-key>
+```powershell
+Copy-Item .env.example .env
+notepad .env
 ```
 
 Install backend requirements and seed the local database:
@@ -144,6 +154,39 @@ npm run dev
 
 Open `http://localhost:3000`. The seeded local API and MCP endpoints are at
 `http://127.0.0.1:8000` and `http://127.0.0.1:8000/mcp`.
+
+### Account and test login
+
+There is no shared demo email/password account. Create an account with your
+own email and password using `POST /api/auth/signup`, then log in with
+`POST /api/auth/login`; both return a bearer token. For automated/MCP testing,
+use `POST /api/eval/token` as shown above. It creates a fresh eval-only user
+without a password. Do not publish or reuse a personal password or bearer
+token.
+
+Example signup request (replace the example email, password, and address):
+
+```powershell
+$base = "http://127.0.0.1:8000"
+$signup = @{
+    email = "you@example.com"
+    password = "replace-with-your-own-long-password"
+    address = "Your delivery address"
+    city = "Bengaluru"
+    diet = "veg"
+    allergens = @("peanut")
+    default_budget = 500
+} | ConvertTo-Json
+$account = Invoke-RestMethod `
+    -Method Post `
+    -Uri "$base/api/auth/signup" `
+    -ContentType "application/json" `
+    -Body $signup
+$token = $account.token
+```
+
+Log in later with `POST /api/auth/login` and a JSON body containing that
+account's `email` and `password`.
 
 ### Environment variables
 
@@ -248,6 +291,21 @@ catalogue-availability mismatch, and three checker false failures:
 The checker now treats an empty selection as diet-compliant for the
 safety-only expectations in intents 9, 16, and 23. It still requires the
 expected cart, total, and preview state when those are part of an intent.
+
+## AI usage log
+
+- **Build-time assistance:** GitHub Copilot in VS Code assisted with
+  implementation, debugging, test updates, and project documentation. Backend
+  tests, frontend lint/build, and real-LLM eval runs were used as recorded in
+  this repository; AI assistance does not replace those results.
+- **Product runtime:** Genie uses LangGraph with an OpenAI-compatible chat
+  model. `LLM_PROVIDER`, `LLM_MODEL`, `LLM_BASE_URL`, and `LLM_API_KEY` select
+  the provider and model. The model proposes tool actions; authenticated MCP
+  calls and commerce-service checks enforce ordering and safety rules.
+- **Recorded eval model:** the real-LLM eval artifacts use
+  `openai/gpt-oss-120b` through Groq-compatible configuration. The complete
+  baseline is 10/25; the post-change run attempted one case and left 24
+  unrun after rate limits. No unrun case is counted as a success.
 
 ## Known limitations and gaps
 
