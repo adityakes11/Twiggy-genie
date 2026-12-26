@@ -35,18 +35,12 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    ".next-genie/types/**/*.ts",
-    ".next-genie/dev/types/**/*.ts",
-    ".next-genie-dev/types/**/*.ts",
-    ".next-genie-dev/dev/types/**/*.ts",
-    ".next-genie-prod/types/**/*.ts",
-    ".next-genie-prod/dev/types/**/*.ts",
-    ".next-genie-dev-v2/types/**/*.ts",
-    ".next-genie-dev-v2/dev/types/**/*.ts",
-    ".next-genie-prod-v2/types/**/*.ts",
-    ".next-genie-prod-v2/dev/types/**/*.ts",
     ".next-genie-dev-v3/types/**/*.ts",
-    ".next-genie-dev-v3/dev/types/**/*.ts"
+    ".next-genie-dev-v3/dev/types/**/*.ts",
+    ".next-genie-dev-v4/types/**/*.ts",
+    ".next-genie-dev-v4/dev/types/**/*.ts",
+    ".next-genie-dev-v5/types/**/*.ts",
+    ".next-genie-dev-v5/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

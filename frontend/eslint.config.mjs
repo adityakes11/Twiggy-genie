@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     ".next-genie-dev/**",
     ".next-genie-dev-v2/**",
     ".next-genie-dev-v3/**",
+    ".next-genie-dev-v4/**",
+    ".next-genie-dev-v5/**",
     ".next-genie-prod/**",
     ".next-genie-prod-v2/**",
     "out/**",
