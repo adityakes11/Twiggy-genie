@@ -1,8 +1,15 @@
 # Twiggy Genie deployment
 
-This deployment uses Render for FastAPI/MCP, Neon for persistent PostgreSQL, and
-Vercel for the Next.js frontend. No cloud resources or credentials have been
-created from this repository.
+The current deployment uses Render for FastAPI/MCP, Neon for persistent
+PostgreSQL, and Vercel for the Next.js frontend:
+
+- Genie: <https://twiggy-genie-drju.vercel.app/>
+- MCP: <https://twiggy-genie-drju.vercel.app/mcp>
+- Render API: <https://twiggy-genie-api-80w7.onrender.com>
+
+Provider secrets are configured outside the repository. The steps below are
+for reviewing or recreating the deployment; do not create duplicate services
+if you are using these endpoints.
 
 ## Availability and persistence
 
@@ -41,7 +48,7 @@ are stored in PostgreSQL. Render restarts therefore do not erase them. The MCP
 HTTP transport itself is process-local; MCP clients should reconnect and
 initialize a new transport session after a backend restart.
 
-## Before deploying
+## Initial setup or redeployment
 
 1. Make sure the project is in a GitHub repository and that `.env` files and
    API keys are not staged. Root `.gitignore` excludes `.env` and `.env.*`;
@@ -87,15 +94,16 @@ initialize a new transport session after a backend restart.
    - `DATABASE_URL`: the Neon connection string.
    - `LLM_API_KEY`: the Groq API key. Enter it only in Renderâ€™s dashboard.
    - `LLM_MODEL`: the Groq model identifier you have configured and verified.
-4. Wait for the deploy to become **Live**. If Render assigns a hostname other
-   than `twiggy-genie-api.onrender.com`, update all of
+4. Wait for the deploy to become **Live**. The current backend hostname is
+   `twiggy-genie-api-80w7.onrender.com`. If Render assigns a different hostname,
+   update all of
    `PUBLIC_BASE_URL`, `MCP_ISSUER_URL`, `MCP_RESOURCE_URL`, `GENIE_MCP_URL`,
    and `MCP_ALLOWED_HOSTS` to match that hostname. Use `https://` for URL
    values and only the hostname (no scheme or path) in `MCP_ALLOWED_HOSTS`.
 5. Verify the health check from PowerShell:
 
    ```powershell
-   $api = "https://twiggy-genie-api.onrender.com"
+   $api = "https://twiggy-genie-api-80w7.onrender.com"
    Invoke-RestMethod "$api/health"
    ```
 
@@ -109,7 +117,7 @@ initialize a new transport session after a backend restart.
 2. Set **Root Directory** to `frontend`. Leave the framework as Next.js and
    use the detected `npm run build` command.
 3. Add `BACKEND_API_URL` with the Render HTTPS origin, for example
-   `https://twiggy-genie-api.onrender.com` (no trailing slash). Set it for
+   `https://twiggy-genie-api-80w7.onrender.com` (no trailing slash). Set it for
    Production and Preview if you intend to use both.
 4. Deploy. The existing Next.js rewrite forwards `/api/*` to Render, including
    the streaming chat endpoint. Authenticated API and MCP responses are marked
@@ -145,12 +153,13 @@ initialize a new transport session after a backend restart.
    ```
 
 3. In Inspector, select **Streamable HTTP**, set the URL to
-   `https://twiggy-genie-api.onrender.com/mcp`, and add the request header
+   `https://twiggy-genie-api-80w7.onrender.com/mcp`, and add the request header
    `Authorization: Bearer <token>`. Connect and call `tools/list`, then try
    `search_restaurants`. The Blueprint allows localhost Inspector origins and
    restricts the HTTP Host to the configured Render host.
    For a browser-based MCP client on another origin, add that exact origin to
-   `MCP_ALLOWED_ORIGINS`; do not allow every origin with `*`.
+   `MCP_ALLOWED_ORIGINS`; do not allow every origin with `*`. The public Vercel
+   MCP URL is `https://twiggy-genie-drju.vercel.app/mcp`.
 4. Also verify the unauthenticated route is rejected:
 
    ```powershell
@@ -201,9 +210,9 @@ For streaming, send a chat message from the Vercel app and inspect the browserâ€
 Network panel: `/api/genie/chat` should return `text/event-stream` and emit
 tool/response events progressively. Vercel Hobby functions have a 300-second
 maximum duration, but this project proxies chat to Render through an external
-rewrite rather than wrapping it in a Vercel function. Verify the deployed
-stream end-to-end; it cannot be proven against a public endpoint before you
-create the cloud projects.
+rewrite rather than wrapping it in a Vercel function. A public greeting chat
+and authenticated MCP initialize/tools-list check were verified on 26 Dec
+2026; order placement was not part of that smoke check.
 
 ## Schema and data operations
 

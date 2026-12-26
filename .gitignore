@@ -6,3 +6,7 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 *.db
+evals/results/*.sqlite3
+evals/results/*.sqlite3-shm
+evals/results/*.sqlite3-wal
+evals/results/*.json.tmp

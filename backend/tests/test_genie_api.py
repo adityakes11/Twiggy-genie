@@ -451,6 +451,54 @@ def test_genie_clarifies_without_ordering_ambiguous_request(commerce_client, mon
     assert state["placed"] == []
 
 
+def test_genie_streams_chat_model_token_usage(commerce_client, monkeypatch) -> None:
+    client, tokens, user_ids, engine = commerce_client
+    tools, _state = _fake_tools(user_id=user_ids[0], engine=engine)
+    model = FakeToolCallingModel(
+        responses=[
+            AIMessage(
+                content="What kind of food would you like?",
+                usage_metadata={
+                    "input_tokens": 12,
+                    "output_tokens": 6,
+                    "total_tokens": 18,
+                    "input_token_details": {"cache_read": 2},
+                },
+            )
+        ]
+    )
+    _configure_genie(monkeypatch, engine, tools, model)
+
+    response = client.post(
+        "/api/genie/chat",
+        json={"message": "something nice"},
+        headers={"Authorization": f"Bearer {tokens[0]}"},
+    )
+
+    usage_events = [
+        data for event, data in _events(response) if event == "usage"
+    ]
+    assert usage_events == [
+        {
+            "input_tokens": 12,
+            "output_tokens": 6,
+            "cached_input_tokens": 2,
+        }
+    ]
+
+
+def test_retry_after_seconds_reads_only_numeric_header() -> None:
+    class Response:
+        headers = {"retry-after": "12.5"}
+
+    class InvalidResponse:
+        headers = {"retry-after": "later"}
+
+    assert genie._retry_after_seconds(Response()) == 12.5
+    assert genie._retry_after_seconds(InvalidResponse()) is None
+    assert genie._retry_after_seconds(None) is None
+
+
 def test_yes_after_clarification_is_not_treated_as_order_confirmation(
     commerce_client,
     monkeypatch,
